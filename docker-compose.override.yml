@@ -1,0 +1,29 @@
+services:
+  app:
+    command: ["opentelemetry-instrument", "python", "app.py"]
+    environment:
+      OTEL_SERVICE_NAME: shop-app
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PYTHON_FLASK_EXCLUDED_URLS: metrics
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    ports:
+      - "16686:16686"
+
+  loki:
+    image: grafana/loki:3.1.0
+    ports:
+      - "3100:3100"
+
+  alloy:
+    image: grafana/alloy:v1.12.0
+    command: run /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
